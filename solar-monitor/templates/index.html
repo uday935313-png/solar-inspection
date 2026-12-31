@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solar Panel Monitor</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23f5c518'/><path d='M8 8h7v7H8zM17 8h7v7h-7zM8 17h7v7H8zM17 17h7v7h-7z' fill='%23191919'/></svg>">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header>
+  <div>
+    <h1>Solar Panel Monitor</h1>
+    <p class="quiet">Clean or dirty, checked by the camera on the Raspberry Pi</p>
+  </div>
+  <p id="connection" class="pill" role="status">Loading</p>
+</header>
+<main>
+  <p id="problem" class="notice" role="alert" hidden></p>
+  <p id="demo" class="notice" hidden>Showing demo data. These readings are made up, not from real panels.</p>
+
+  <section id="empty" class="card" hidden>
+    <h2>No readings yet</h2>
+    <p>Panels appear here as soon as the Raspberry Pi sends its first result.</p>
+  </section>
+
+  <div id="content" hidden>
+    <section class="tiles" aria-label="Summary">
+      <div class="card tile"><span>Panels</span><strong id="total"></strong></div>
+      <div class="card tile"><span><i class="mark clean">✓</i> Clean now</span><strong id="clean"></strong></div>
+      <div class="card tile"><span><i class="mark dirty">!</i> Need cleaning</span><strong id="dirty"></strong></div>
+    </section>
+
+    <section>
+      <h2>Panels now</h2>
+      <div id="panels" class="panels"></div>
+    </section>
+
+    <section class="card">
+      <div class="row">
+        <h2>Checks in the last 14 days</h2>
+        <p class="legend"><span><i class="key clean"></i>Clean</span><span><i class="key dirty"></i>Dirty</span></p>
+      </div>
+      <div id="chart"></div>
+      <div id="tip" class="tip" hidden></div>
+      <details>
+        <summary>Show as a table</summary>
+        <div class="scroll"><table><thead><tr><th>Day</th><th>Clean</th><th>Dirty</th></tr></thead><tbody id="days"></tbody></table></div>
+      </details>
+    </section>
+
+    <section class="card">
+      <div class="row">
+        <h2>History</h2>
+        <div class="filters">
+          <label>Panel <select id="panel"><option value="">All</option></select></label>
+          <label>Result <select id="status"><option value="">All</option><option value="clean">Clean</option><option value="dirty">Dirty</option></select></label>
+          <a id="csv" class="button" href="/readings.csv">Download CSV</a>
+        </div>
+      </div>
+      <div class="scroll"><table>
+        <thead><tr><th>Time</th><th>Panel</th><th>Result</th><th>Confidence</th><th>Photo</th></tr></thead>
+        <tbody id="history"></tbody>
+      </table></div>
+      <p id="nothing" class="quiet" hidden>No readings match these filters.</p>
+    </section>
+  </div>
+</main>
+<script src="{{ url_for('static', filename='dashboard.js') }}"></script>
+</body>
+</html>

@@ -1,36 +1,58 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Solar Panel Inspection
 
-## Getting Started
+Shows which solar panels are clean and which need cleaning. An RGB camera takes a photo, a Raspberry Pi
+classifies it with a YOLO model, and a website shows the result for every panel.
 
-First, run the development server:
+![The monitor with demo data](docs/monitor.jpg)
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+*The screenshots show demo data, not real panels.*
+
+```mermaid
+flowchart LR
+    A[RGB camera] --> B[Raspberry Pi<br>YOLO classification]
+    B -->|clean or dirty, confidence, photo| C[Flask API]
+    C --> D[(SQLite and photos)]
+    D --> E[Website]
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## What it does
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- Shows the latest photo, result and confidence of every panel, and refreshes every 5 seconds
+- Counts how many panels are clean now and how many need cleaning
+- Shows the checks of the last 14 days, and a history with filters and a CSV download
+- Marks results the model is not sure about, so that a person can look
+- Shows when the Raspberry Pi has stopped sending
+- Loses nothing when the network is down: the Pi keeps its readings and sends them later
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Status
 
-## Learn More
+| Part | State |
+|---|---|
+| Website and API ([`solar-monitor/`](solar-monitor)) | Working, 23 automated tests |
+| Script that sends results from the Pi ([`send_reading.py`](solar-monitor/pi/send_reading.py)) | Working on a computer, not yet tried on a Raspberry Pi |
+| Clean or dirty YOLO model, trained on 200+ photos in different light | Trained, not in this repository yet |
+| Camera code for the Raspberry Pi | To be added |
 
-To learn more about Next.js, take a look at the following resources:
+## Run it
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+You need Python 3.11 or newer.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+cd solar-monitor
+python -m venv .venv
+.venv\Scripts\activate          # Linux and Raspberry Pi: source .venv/bin/activate
+pip install -r requirements.txt
+python demo.py                  # optional: demo data to look at
+python app.py
+```
 
-## Deploy on Vercel
+Open http://localhost:8020. How to connect the Raspberry Pi is in [`solar-monitor/README.md`](solar-monitor/README.md).
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Built with
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Python, Flask, SQLite, Pillow, JavaScript, HTML and CSS, YOLO, Raspberry Pi
+
+## Also in this repository
+
+`app/` and `backend/` are an earlier design prototype of a drone inspection website (Next.js and Flask). Its drone
+values and scan result on the page are samples. It is separate from the monitor.
