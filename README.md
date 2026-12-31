@@ -1,7 +1,6 @@
 # AeroVision AI: solar panel inspection
 
-Shows which solar panels are clean, which need cleaning and which need a repair. An RGB camera and a Raspberry Pi check
-the panels, and a website shows the results.
+An automated inspection system for photovoltaic panels, in development. An RGB camera and a Raspberry Pi classify each panel as clean or soiled on site, and a web dashboard reports panel condition, inspection history and model confidence.
 
 ![Panels on the website, with demo data](docs/panels.jpg)
 
