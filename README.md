@@ -1,58 +1,78 @@
-# Solar Panel Inspection
+# AeroVision AI: solar panel inspection
 
-Shows which solar panels are clean and which need cleaning. An RGB camera takes a photo, a Raspberry Pi
-classifies it with a YOLO model, and a website shows the result for every panel.
+Shows which solar panels are clean, which need cleaning and which need a repair. An RGB camera and a Raspberry Pi check
+the panels, and a website shows the results.
 
-![The monitor with demo data](docs/monitor.jpg)
+![Panels on the website, with demo data](docs/panels.jpg)
 
-*The screenshots show demo data, not real panels.*
+*Demo data, not real panels.*
 
 ```mermaid
 flowchart LR
-    A[RGB camera] --> B[Raspberry Pi<br>YOLO classification]
-    B -->|clean or dirty, confidence, photo| C[Flask API]
-    C --> D[(SQLite and photos)]
-    D --> E[Website]
+    A[RGB camera] --> B[Raspberry Pi<br>YOLO: clean or dirty]
+    B --> C[solar-monitor<br>Flask and SQLite]
+    C --> D[Website<br>Next.js]
+    E[Uploaded photo] --> D
+    D <--> F[backend<br>Flask and YOLOv8]
 ```
 
 ## What it does
 
-- Shows the latest photo, result and confidence of every panel, and refreshes every 5 seconds
-- Counts how many panels are clean now and how many need cleaning
-- Shows the checks of the last 14 days, and a history with filters and a CSV download
-- Marks results the model is not sure about, so that a person can look
-- Shows when the Raspberry Pi has stopped sending
-- Loses nothing when the network is down: the Pi keeps its readings and sends them later
+- **Panels now:** the latest photo, result and confidence of every panel, refreshed every 5 seconds
+- **History:** checks of the last 14 days, the latest results and a CSV download
+- **Scan a photo:** a second YOLO model looks for dust, bird droppings, snow and damage, and makes a PDF report
+- **Honest about doubt:** results the model is not sure about ask a person to look
+- **Works with a bad network:** the Raspberry Pi keeps its results and sends them later
 
-## Status
+![A scanned photo with the damage marked](docs/scan.jpg)
 
-| Part | State |
-|---|---|
-| Website and API ([`solar-monitor/`](solar-monitor)) | Working, 23 automated tests |
-| Script that sends results from the Pi ([`send_reading.py`](solar-monitor/pi/send_reading.py)) | Working on a computer, not yet tried on a Raspberry Pi |
-| Clean or dirty YOLO model, trained on 200+ photos in different light | Trained, not in this repository yet |
-| Camera code for the Raspberry Pi | To be added |
+## Parts
+
+| Folder | What it is | State |
+|---|---|---|
+| `app/` | Website (Next.js, TypeScript, Tailwind CSS) | Working |
+| [`solar-monitor/`](solar-monitor) | Receives results from the Raspberry Pi and stores them | Working, 23 tests |
+| [`solar-monitor/pi/`](solar-monitor/pi) | Script that sends results from the Pi | Tested on a computer, not yet on a Raspberry Pi |
+| `backend/` | Scans uploaded photos with YOLOv8 | Working, 5 tests |
+
+Still to be added: the camera code for the Raspberry Pi, and the clean or dirty model, trained on 200+ photos in
+different light.
 
 ## Run it
 
-You need Python 3.11 or newer.
+You need Node.js 20 or newer and Python 3.11 or newer. Use one terminal for each part.
+
+**1. Panel server**
 
 ```bash
 cd solar-monitor
 python -m venv .venv
-.venv\Scripts\activate          # Linux and Raspberry Pi: source .venv/bin/activate
+.venv\Scripts\activate          # Linux and macOS: source .venv/bin/activate
 pip install -r requirements.txt
 python demo.py                  # optional: demo data to look at
 python app.py
 ```
 
-Open http://localhost:8020. How to connect the Raspberry Pi is in [`solar-monitor/README.md`](solar-monitor/README.md).
+**2. Scan server**
 
-## Built with
+```bash
+cd backend
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+python app.py
+```
 
-Python, Flask, SQLite, Pillow, JavaScript, HTML and CSS, YOLO, Raspberry Pi
+**3. Website**
 
-## Also in this repository
+```bash
+npm install
+npm run dev
+```
 
-`app/` and `backend/` are an earlier design prototype of a drone inspection website (Next.js and Flask). Its drone
-values and scan result on the page are samples. It is separate from the monitor.
+Open http://localhost:3000. If the two Python servers run somewhere else, set `MONITOR_URL` and `SCANNER_URL` before you
+start or build the website. How to connect the Raspberry Pi is in [`solar-monitor/README.md`](solar-monitor/README.md).
+
+## Tests
+
+Run `python -m pytest` in `solar-monitor` and in `backend` (there, `pip install pytest` first).

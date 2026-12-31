@@ -1,234 +1,66 @@
-from flask import Flask, request, jsonify, send_from_directory
+import os
+import uuid
+from pathlib import Path
+
+import cv2
+import numpy as np
+from flask import Flask, jsonify, request, send_from_directory
 from flask_cors import CORS
 from ultralytics import YOLO
-import os
-import cv2
 
+HERE = Path(__file__).parent
+RESULT_FOLDER = HERE / "results"
+RESULT_FOLDER.mkdir(exist_ok=True)
+MIN_CONFIDENCE = 0.35
 
 app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024
 CORS(app)
 
-
-# Folders
-UPLOAD_FOLDER = "uploads"
-RESULT_FOLDER = "results"
+model = YOLO(HERE / "models" / "best.pt")
 
 
-os.makedirs(UPLOAD_FOLDER, exist_ok=True)
-os.makedirs(RESULT_FOLDER, exist_ok=True)
-
-
-# Load YOLO model
-model = YOLO("models/best.pt")
-
-
-print("🔥 Solar YOLO Model Loaded")
-print("Classes:", model.names)
-
-
-
-# Home API
-@app.route("/")
+@app.get("/")
 def home():
-
-    return jsonify({
-        "status": "Solar AI Backend Running",
-        "model": "YOLOv8 Active"
-    })
+    return jsonify(status="Solar AI backend running", classes=list(model.names.values()))
 
 
+@app.get("/results/<filename>")
+def get_result(filename: str):
+    return send_from_directory(RESULT_FOLDER, filename)
 
 
-# Send detected images to frontend
-@app.route("/results/<filename>")
-def get_result(filename):
-
-    return send_from_directory(
-        RESULT_FOLDER,
-        filename
-    )
-
-
-
-
-
-
-# Detection API
-@app.route("/detect", methods=["POST"])
+@app.post("/detect")
 def detect():
-
-
+    """Looks for defects in one photo. The best detection comes first."""
     if "image" not in request.files:
+        return jsonify(error="No image uploaded"), 400
 
-        return jsonify({
+    data = np.frombuffer(request.files["image"].read(), np.uint8)
+    photo = cv2.imdecode(data, cv2.IMREAD_COLOR) if data.size else None
+    if photo is None:
+        return jsonify(error="This file is not a photo the server can read"), 400
 
-            "defect": "No image uploaded",
-
-            "confidence": 0
-
-        })
-
-
-
-
-    file = request.files["image"]
-
-
-
-    image_path = os.path.join(
-        UPLOAD_FOLDER,
-        file.filename
+    result = model(photo, conf=MIN_CONFIDENCE, verbose=False)[0]
+    detections = sorted(
+        (
+            {"name": model.names[int(box.cls[0])], "confidence": round(float(box.conf[0]) * 100, 1)}
+            for box in result.boxes
+        ),
+        key=lambda found: found["confidence"],
+        reverse=True,
     )
 
-
-
-    file.save(image_path)
-
-
-
-
-    # YOLO Prediction
-    results = model(
-        image_path,
-        conf=0.35
-    )
-
-
-
-    detections = []
-
-
-
-    for r in results:
-
-
-        # Create bounding box image
-
-        detected_image = r.plot()
-
-
-
-        output_path = os.path.join(
-            RESULT_FOLDER,
-            file.filename
-        )
-
-
-
-        cv2.imwrite(
-            output_path,
-            detected_image
-        )
-
-
-
-
-        for box in r.boxes:
-
-
-            class_id = int(
-                box.cls[0]
-            )
-
-
-            confidence = float(
-                box.conf[0]
-            )
-
-
-
-            detections.append({
-
-                "name":
-                model.names[class_id],
-
-
-                "confidence":
-                round(
-                    confidence * 100,
-                    2
-                )
-
-            })
-
-
-
-
-
-
-
-    # If no damage detected
-
-    if len(detections) == 0:
-
-
-        return jsonify({
-
-
-            "defect":
-            "No defect detected",
-
-
-            "confidence":
-            0,
-
-
-            "image":
-            "http://127.0.0.1:5000/results/"
-            + file.filename
-
-        })
-
-
-
-
-
-
-
-    # Highest confidence detection
-
-    best = max(
-
-        detections,
-
-        key=lambda x:
-        x["confidence"]
-
-    )
-
-
-
-
-
-
-    return jsonify({
-
-
-        "defect":
-        best["name"],
-
-
-        "confidence":
-        best["confidence"],
-
-
-        "image":
-        "http://127.0.0.1:5000/results/"
-        + file.filename
-
-    })
-
-
-
-
-
+    # Our own file name: the name of the uploaded file is never used
+    name = f"{uuid.uuid4().hex}.jpg"
+    cv2.imwrite(str(RESULT_FOLDER / name), result.plot())
+    return jsonify(detections=detections, image=f"/results/{name}")
+
+
+@app.errorhandler(413)
+def too_large(_problem):
+    return jsonify(error="The photo is larger than 10 MB"), 413
 
 
 if __name__ == "__main__":
-
-
-    app.run(
-        host="127.0.0.1",
-        port=5000,
-        debug=True
-    )
+    app.run(host="127.0.0.1", port=int(os.getenv("PORT", "5000")))

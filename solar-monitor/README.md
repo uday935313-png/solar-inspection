@@ -6,7 +6,7 @@ Receives clean or dirty results from a Raspberry Pi and shows them on a web page
 
 ## Set up the website
 
-1. Install and start it as in the [main README](../README.md#run-it).
+1. Install and start it as in the [main README](../README.md#run-it), part 1.
 2. Copy `.env.example` to `.env` and put a long random key in `DEVICE_KEY`. Without a key, the website accepts no readings.
 3. To let the Raspberry Pi reach it on the same network, start it with `HOST=0.0.0.0`
    (PowerShell: `$env:HOST="0.0.0.0"; python app.py`).

@@ -1,92 +1,72 @@
-"use client";
+import Image from "next/image";
+import LivePanels from "./components/LivePanels";
+import Scanner from "./components/Scanner";
 
-import { useState } from "react";
-import dynamic from "next/dynamic";
-
-import Hero from "./components/Hero";
-import ScrollController from "./components/ScrollController";
-
-import UploadSection from "./components/UploadSection";
-import DetectionResults from "./components/DetectionResults";
-import DroneStatus from "./components/DroneStatus";
-import ImageGallery from "./components/ImageGallery";
-import RiskGauge from "./components/RiskGauge";
-
-const MapComponent = dynamic(
-  () => import("./components/MapComponent"),
-  {
-    ssr: false,
-  }
-);
+const STEPS = [
+  { title: "Take a photo", text: "An RGB camera above the panels takes a photo." },
+  { title: "Check it on site", text: "A YOLO model on the Raspberry Pi decides: clean or dirty." },
+  { title: "Send the result", text: "The Pi sends the result and photo. Without a network it keeps them and sends them later." },
+  { title: "Plan the cleaning", text: "This page shows which panels need attention, and how sure the model is." },
+];
 
 export default function Home() {
-  const [result, setResult] = useState({
-    defect: "Waiting for scan",
-    confidence: "0%",
-    risk: "NONE",
-  });
-
-  const [scanImage, setScanImage] = useState<string | null>(null);
-
   return (
     <>
-      {/* Scroll Animation Controller */}
-      <ScrollController />
-
-      {/* Hero Section */}
-      <Hero />
-
-      {/* Dashboard */}
-      <main
-        id="dashboard"
-        className="min-h-screen bg-black text-white p-10"
-      >
-        {/* Status Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 mb-10">
-          {[
-            "SYSTEM ONLINE",
-            "AI ACTIVE",
-            "GPS CONNECTED",
-            "VISION READY",
-          ].map((item) => (
-            <div
-              key={item}
-              className="bg-[#0b0b0b] border border-yellow-500/20 rounded-xl p-5 text-center hover:border-yellow-400 transition"
-            >
-              {item}
-            </div>
-          ))}
+      <header className="sticky top-0 z-10 border-b border-line bg-page/90 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3">
+          <a href="#top" className="flex items-center gap-2.5 font-semibold">
+            <Image src="/logo.png" alt="" width={32} height={32} />
+            AeroVision AI
+          </a>
+          <nav className="flex gap-4 text-sm text-quiet sm:gap-7">
+            <a href="#panels" className="py-2 hover:text-white">Panels</a>
+            <a href="#scan" className="py-2 hover:text-white">Scan</a>
+            <a href="#how" className="hidden py-2 hover:text-white sm:block">How it works</a>
+          </nav>
         </div>
+      </header>
 
-        {/* Dashboard Grid */}
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-10">
-          <div className="space-y-8">
-            <div id="scan">
-              <UploadSection
-                setResult={setResult}
-                setScanImage={setScanImage}
-              />
-            </div>
-
-            <DroneStatus />
-
-            <MapComponent />
-
-            <div id="gallery">
-              <ImageGallery />
-            </div>
+      <main id="top" className="mx-auto max-w-6xl px-5">
+        <section className="py-14 sm:py-20">
+          <h1 className="max-w-2xl text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
+            Know which solar panels need cleaning
+          </h1>
+          <p className="mt-5 max-w-xl text-lg text-quiet">
+            Dirt lowers the output of a solar panel. A camera and a Raspberry Pi check every panel, and this page shows
+            the result.
+          </p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <a href="#panels" className="rounded-lg bg-brand px-5 py-3 font-semibold text-black hover:bg-[#ffca45]">
+              See the panels
+            </a>
+            <a href="#scan" className="rounded-lg border border-line px-5 py-3 font-semibold hover:border-quiet">
+              Scan a photo
+            </a>
           </div>
+        </section>
 
-          <div className="space-y-8">
-            <DetectionResults
-              result={result}
-              scanImage={scanImage}
-            />
+        <LivePanels />
+        <Scanner />
 
-            <RiskGauge result={result} />
-          </div>
-        </div>
+        <section id="how" className="border-t border-line py-14">
+          <h2 className="text-2xl font-semibold">How it works</h2>
+          <ol className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+            {STEPS.map((step, index) => (
+              <li key={step.title}>
+                <span className="text-sm font-semibold text-brand">{index + 1}</span>
+                <h3 className="mt-1 font-semibold">{step.title}</h3>
+                <p className="mt-2 text-quiet">{step.text}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
       </main>
+
+      <footer className="border-t border-line">
+        <p className="mx-auto max-w-6xl px-5 py-6 text-sm text-quiet">
+          AeroVision AI. The model can be wrong, so check a panel yourself before you order a repair.
+        </p>
+      </footer>
     </>
   );
 }
